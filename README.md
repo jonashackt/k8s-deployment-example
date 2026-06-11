@@ -53,16 +53,27 @@ kubectl apply -f cluster-setup/istio-gateway.yaml
 
 # Have a look at the deployed gateway (which shouldn't be programmed right now)
 kubectl get gateways -n istio-ingress
+```
 
+
+## Configure Istio Gateway Service/LoadBalancer to use kind-Port(s)
+
+Since we want to be able to access our Spring Boot app later, we need to change the random ports in the Istio Gateway Service:
+
+```shell
 # The node ports of the Istio Service should be randomly assigned
 kubectl -n istio-ingress get svc
 
 # Edit Gateway port to use the kind `containerPort: 31000` definition from kind-cluster-config.yaml, which maps than to 8010
 kubectl -n istio-ingress edit svc/gateway-istio
-
-# Assign an external IP so that Istio Gateway should work (workaround without MetalLB etc)
-kubectl port-forward -n istio-ingress svc/gateway-istio 8080:80
 ```
+
+Or via k9s:
+
+![](docs/k9s-istio-gateway-service.png)
+
+![](docs/istio-gateway-service-port-change.png)
+
 
 
 ## Deploy Spring Boot app through Service & Deployment
