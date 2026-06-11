@@ -78,7 +78,7 @@ Or via k9s:
 
 ## Deploy Spring Boot app through Service & Deployment
 
-Now deploy an example app like https://github.com/jonashackt/microservice-api-spring-boot using the it's config repository containing the needed Kubernetes Manifests (Service & Deployment): https://github.com/jonashackt/microservice-api-spring-boot-config and this local kustomization.yaml featuring a reference to config repository containing the k8s manifests for our app - pinned with the branch name (you can also use a SHA via `microservice-api-spring-boot-config//deployment?ref=abc123def4567890abc123def4567890abc123def4` or a git tag `microservice-api-spring-boot-config//deployment?ref=v1.2.0`)
+Now deploy an example app like https://github.com/jonashackt/microservice-api-spring-boot using it's config repository containing the needed Kubernetes Manifests (Service & Deployment): https://github.com/jonashackt/microservice-api-spring-boot-config and this local [deployment/kustomization.yaml](deployment/kustomization.yaml) featuring a reference to config repository containing the k8s manifests for our app - pinned with the branch name (you can also use a SHA via `microservice-api-spring-boot-config//deployment?ref=abc123def4567890abc123def4567890abc123def4` or a git tag `microservice-api-spring-boot-config//deployment?ref=v1.2.0`)
 
 ```yaml
 apiVersion: kustomize.config.k8s.io/v1beta1
@@ -105,6 +105,8 @@ This should deploy our Spring Boot app, which could be watched e.g. via k9s:
 ```shell
 kubectl apply -f deployment/microservice-api-spring-boot-httproute.yaml
 ```
+
+> Normally, the HttpRoute should be part of the config repo like https://github.com/jonashackt/microservice-api-spring-boot-config, since it's application specific (I just placed it in this repo for demo purposes, since the config repo is used for other Ingress setups (like Traefik) also)
 
 ```shell
 # Run the following and have a look, if the Status contains a "Route was valid" message
