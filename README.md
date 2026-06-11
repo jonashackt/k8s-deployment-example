@@ -31,3 +31,46 @@ This should deploy our Spring Boot app, which could be watched e.g. via [k9s](ht
 ![](docs/k9s-initial-deployment.png)
 
 > Here are also some [kubectl CLI enhancements documented in this gist](https://gist.github.com/jonashackt/df283eb3f5ed587ee1f93cbcfc23be08), like `kubectx` to easily switch k8s contexts among others
+
+
+
+# Use Istio with Gateway API
+
+Install Gateway API CRDs, if not present (which is often not installed by default):
+
+```shell
+kubectl get crd gateways.gateway.networking.k8s.io &> /dev/null || \
+  { kubectl kustomize "github.com/kubernetes-sigs/gateway-api/config/crd?ref=v1.5.1" | kubectl apply -f -; }
+```
+
+## Install Istio in kind:
+
+```shell
+# Install Istio Control CLI (see https://istio.io/latest/docs/setup/additional-setup/download-istio-release/ for your OS)
+pamac install istio
+
+# install Istio to your local kind cluster
+istioctl install --set profile=minimal -y
+```
+
+## Configure Gateway API using Istio
+
+```shell
+# Create Istio namespace if not present
+kubectl create namespace istio-ingress
+
+# Deploy the Gateway (API) for Istio
+kubectl apply -f istio-gateway.yaml
+
+# Have a look at the deployed gateway (which shouldn't be programmed right now)
+k get gateways -n istio-ingress
+
+# Assign an external IP so that Istio Gateway should work (workaround without MetalLB etc)
+kubectl port-forward -n istio-ingress svc/gateway-istio 8080:80
+```
+
+## Configure HttpRoute for application access of our Spring Boot application
+
+```shell
+kubectl apply -f deployment/httproute.yaml
+```
