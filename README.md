@@ -1,14 +1,71 @@
 # k8s-deployment-example
-Just an example project showing how to use kustomize to deploy a microservice application
+Example project showing how to install & configure Istio using the Kubernetes Gateway API to deploy and access a containerized Spring Boot application using HttpRoute and a local kind cluster
+
+
+# Prerequisites
+
+* [kind](https://kind.sigs.k8s.io/) - Kubernetes in Docker 
+* [k9s](https://k9scli.io/) - definitely a tool you should install locally
+* Here are also some [kubectl CLI enhancements documented in this gist](https://gist.github.com/jonashackt/df283eb3f5ed587ee1f93cbcfc23be08), like `kubectx` to easily switch k8s contexts among others
 
 
 # HowTo
 
-Fire up a local kind cluster via
+Fire up a local kind with a control-plane and separate worker node cluster via
 
 ```shell
-kind create cluster --image kindest/node:v1.36.1 --wait 5m --name k8s-deployment-example
+kind create cluster --image kindest/node:v1.36.1 --wait 5m --name k8s-deployment-example --config kind-cluster-config.yaml
+
+# show nodes config
+kubectl get nodes -o wide
 ```
+
+
+## Install Gateway API CRDs
+
+Install Gateway API CRDs, if not present (which is often not installed by default):
+
+```shell
+kubectl apply -f https://github.com/kubernetes-sigs/gateway-api/releases/download/v1.5.1/standard-install.yaml
+
+```
+
+
+## Install Istio in kind:
+
+```shell
+# Install Istio Control CLI (see https://istio.io/latest/docs/setup/additional-setup/download-istio-release/ for your OS)
+pamac install istio
+
+# install Istio to your local kind cluster
+istioctl install --set profile=minimal -y
+```
+
+
+## Configure Gateway API using Istio
+
+```shell
+# Create Istio namespace if not present
+kubectl create namespace istio-ingress
+
+# Deploy the Gateway (API) for Istio
+kubectl apply -f cluster-setup/istio-gateway.yaml
+
+# Have a look at the deployed gateway (which shouldn't be programmed right now)
+kubectl get gateways -n istio-ingress
+
+# The node ports of the Istio Service should be randomly assigned
+kubectl -n istio-ingress get svc
+
+# Edit Gateway port to use the kind `containerPort: 31000` definition from kind-cluster-config.yaml, which maps than to 8010
+kubectl -n istio-ingress edit svc/gateway-istio
+
+# Assign an external IP so that Istio Gateway should work (workaround without MetalLB etc)
+kubectl port-forward -n istio-ingress svc/gateway-istio 8080:80
+```
+
+
+## Deploy Spring Boot app through Service & Deployment
 
 Now deploy an example app like https://github.com/jonashackt/microservice-api-spring-boot using the it's config repository containing the needed Kubernetes Manifests (Service & Deployment): https://github.com/jonashackt/microservice-api-spring-boot-config and this local kustomization.yaml featuring a reference to config repository containing the k8s manifests for our app - pinned with the branch name (you can also use a SHA via `microservice-api-spring-boot-config//deployment?ref=abc123def4567890abc123def4567890abc123def4` or a git tag `microservice-api-spring-boot-config//deployment?ref=v1.2.0`)
 
@@ -26,51 +83,27 @@ Apply it to our local kind cluster via:
 kubectl apply -k deployment
 ```
 
-This should deploy our Spring Boot app, which could be watched e.g. via [k9s](https://k9scli.io/) (definitely a tool you should install locally!):
+This should deploy our Spring Boot app, which could be watched e.g. via k9s:
 
 ![](docs/k9s-initial-deployment.png)
 
-> Here are also some [kubectl CLI enhancements documented in this gist](https://gist.github.com/jonashackt/df283eb3f5ed587ee1f93cbcfc23be08), like `kubectx` to easily switch k8s contexts among others
 
-
-
-# Use Istio with Gateway API
-
-Install Gateway API CRDs, if not present (which is often not installed by default):
-
-```shell
-kubectl get crd gateways.gateway.networking.k8s.io &> /dev/null || \
-  { kubectl kustomize "github.com/kubernetes-sigs/gateway-api/config/crd?ref=v1.5.1" | kubectl apply -f -; }
-```
-
-## Install Istio in kind:
-
-```shell
-# Install Istio Control CLI (see https://istio.io/latest/docs/setup/additional-setup/download-istio-release/ for your OS)
-pamac install istio
-
-# install Istio to your local kind cluster
-istioctl install --set profile=minimal -y
-```
-
-## Configure Gateway API using Istio
-
-```shell
-# Create Istio namespace if not present
-kubectl create namespace istio-ingress
-
-# Deploy the Gateway (API) for Istio
-kubectl apply -f istio-gateway.yaml
-
-# Have a look at the deployed gateway (which shouldn't be programmed right now)
-k get gateways -n istio-ingress
-
-# Assign an external IP so that Istio Gateway should work (workaround without MetalLB etc)
-kubectl port-forward -n istio-ingress svc/gateway-istio 8080:80
-```
 
 ## Configure HttpRoute for application access of our Spring Boot application
 
 ```shell
-kubectl apply -f deployment/httproute.yaml
+kubectl apply -f deployment/microservice-api-spring-boot-httproute.yaml
 ```
+
+```shell
+# Run the following and have a look, if the Status contains a "Route was valid" message
+k describe httproute microservice-api-spring-boot-http
+
+# if this is the case, everything should be prepared to access your app
+```
+
+Finally access your Spring Boot App in your Browser or via curl:
+
+http://127.0.0.1:8180/microservice-api-spring-boot
+
+![](docs/spring-boot-app-access-locally.png)
