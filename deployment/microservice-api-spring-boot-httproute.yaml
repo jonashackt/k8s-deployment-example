@@ -7,12 +7,12 @@ spec:
   parentRefs:
   - name: gateway
     namespace: istio-ingress
-  hostnames: ["127.0.0.1"]  # without hostname the service would not be accessible
+  hostnames: ["127.0.0.1"]  # <-- without hostname the service would not be accessible
   rules:
   - matches:
     - path:
         type: PathPrefix
-        value: /microservice-api-spring-boot
+        value: /api  # <-- This will map our Spring Boot App's @RequestMapping("/api")
     backendRefs:
     - name: microservice-api-spring-boot
       port: 80

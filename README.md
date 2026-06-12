@@ -122,6 +122,33 @@ This should deploy our Spring Boot app, which could be watched e.g. via k9s:
 
 ## Configure HttpRoute for application access of our Spring Boot application
 
+Since we now deployed the Istio Gateway as a API frontend and our Spring Boot App as the backend, we need to configure the Gateway to know, where to route incoming traffic. Therefore we use a `HttpRoute` defined in [deployment/microservice-api-spring-boot-httproute.yaml](deployment/microservice-api-spring-boot-httproute.yaml):
+
+```yaml
+apiVersion: gateway.networking.k8s.io/v1
+kind: HTTPRoute
+metadata:
+  name: microservice-api-spring-boot-http
+  namespace: default
+spec:
+  parentRefs:
+  - name: gateway
+    namespace: istio-ingress
+  hostnames: ["127.0.0.1"]  # <-- without hostname the service would not be accessible
+  rules:
+  - matches:
+    - path:
+        type: PathPrefix
+        value: /api  # <-- This will map our Spring Boot App's @RequestMapping("/api")
+    backendRefs:
+    - name: microservice-api-spring-boot
+      port: 80
+```
+
+> If you want to know more about the different matchers in a HttpRoute, have a look [at this post](https://oneuptime.com/blog/post/2026-02-24-how-to-configure-httproute-with-istio-gateway-api/view)
+
+Apply it to our kind cluster:
+
 ```shell
 kubectl apply -f deployment/microservice-api-spring-boot-httproute.yaml
 ```
@@ -137,6 +164,10 @@ k describe httproute microservice-api-spring-boot-http
 
 Finally access your Spring Boot App in your Browser or via curl:
 
-http://127.0.0.1:8180/microservice-api-spring-boot
+http://127.0.0.1:8180/api
 
 ![](docs/spring-boot-app-access-locally.png)
+
+Using the defined endpoint `api/hello` should give us an successful response:
+
+![](docs/spring-boot-app-successful-response.png)
