@@ -93,6 +93,7 @@ Or via k9s:
 
 ![](docs/istio-gateway-service-port-change.png)
 
+The 31000 port is defined in the `containerPort` definition in our [kind-cluster-config.yaml](kind-cluster-config.yaml), which will than map to `hostPort` 8180 - this way we will be able to access our Spring Boot App, which we'll deploy in a second.
 
 
 ## Deploy Spring Boot app through Service & Deployment
