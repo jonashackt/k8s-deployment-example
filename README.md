@@ -157,7 +157,7 @@ kubectl apply -f deployment/microservice-api-spring-boot-httproute.yaml
 
 ```shell
 # Run the following and have a look, if the Status contains a "Route was valid" message
-k describe httproute microservice-api-spring-boot-http
+kubectl describe httproute microservice-api-spring-boot-http
 
 # if this is the case, everything should be prepared to access your app
 ```
