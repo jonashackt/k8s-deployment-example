@@ -171,3 +171,20 @@ http://127.0.0.1:8180/api
 Using the defined endpoint `api/hello` should give us an successful response:
 
 ![](docs/spring-boot-app-successful-response.png)
+
+
+## Links
+
+https://gist.github.com/jonashackt/df283eb3f5ed587ee1f93cbcfc23be08
+
+https://istio.io/latest/docs/tasks/traffic-management/ingress/gateway-api/
+
+https://istio.io/latest/docs/reference/config/networking/gateway/
+
+https://oneuptime.com/blog/post/2026-02-24-how-to-understand-istios-gateway-vs-kubernetes-gateway-api/view
+
+https://oneuptime.com/blog/post/2026-02-24-how-to-configure-httproute-with-istio-gateway-api/view
+
+https://oneuptime.com/blog/post/2026-02-20-metallb-kind-local-development/view
+
+https://oneuptime.com/blog/post/2026-02-09-kustomize-remote-bases-git/view
