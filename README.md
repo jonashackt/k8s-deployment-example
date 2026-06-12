@@ -20,10 +20,27 @@ kind create cluster --image kindest/node:v1.36.1 --wait 5m --name k8s-deployment
 kubectl get nodes -o wide
 ```
 
+The [kind-cluster-config.yaml](kind-cluster-config.yaml) we use here looks like this:
+
+```yaml
+kind: Cluster
+apiVersion: kind.x-k8s.io/v1alpha4
+nodes:
+- role: control-plane
+- role: worker
+  extraPortMappings:
+  - containerPort: 31000
+    hostPort: 8180
+    listenAddress: "127.0.0.1"
+    protocol: TCP
+```
+
+We define a control-plane and separate worker node - and the latter has a `extraPortMappings` configuration, where we define the `hostPort` to be 8180, which will let us access our Spring Boot App later (without the need to install a separate external LoadBalancer for kind - like [MetalLB](https://medium.com/@tylerauerbeck/metallb-and-kind-loads-balanced-locally-1992d60111d8) or [Cloud Provider KIND](https://kind.sigs.k8s.io/docs/user/loadbalancer/)).
+
 
 ## Install Gateway API CRDs
 
-Install Gateway API CRDs, if not present (which is often not installed by default):
+Install Gateway API CRDs, if not present (which is often not installed by default - and also not part of standard kind):
 
 ```shell
 kubectl apply -f https://github.com/kubernetes-sigs/gateway-api/releases/download/v1.5.1/standard-install.yaml
@@ -33,8 +50,10 @@ kubectl apply -f https://github.com/kubernetes-sigs/gateway-api/releases/downloa
 
 ## Install Istio in kind:
 
+See https://istio.io/latest/docs/setup/additional-setup/download-istio-release/ for your OS:
+
 ```shell
-# Install Istio Control CLI (see https://istio.io/latest/docs/setup/additional-setup/download-istio-release/ for your OS)
+# Install Istio Control CLI 
 pamac install istio
 
 # install Istio to your local kind cluster
